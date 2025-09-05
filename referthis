@@ -1,0 +1,93 @@
+H:\VSStudio-Projects\BookShoppingCart-Mvc-refactored-2025\BookShoppingCartMvcUITests\Repositories\BookRepositoryTests.cs
+
+using Xunit;
+using Moq;
+using Microsoft.EntityFrameworkCore;
+using BookShoppingCartMvcUI.Repositories;
+using System.Threading.Tasks;
+using System.Collections.Generic;
+using System.Linq;
+using BookShoppingCartMvcUI.Data;
+using BookShoppingCartMvcUI.Models;
+
+public class BookRepositoryTests
+{
+    private ApplicationDbContext GetDbContext()
+    {
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseInMemoryDatabase(databaseName: "BookDb")
+            .Options;
+        return new ApplicationDbContext(options);
+    }
+
+    [Fact]
+    public async Task AddBook_ShouldAddBook()
+    {
+        var context = GetDbContext();
+        var repo = new BookRepository(context);
+        var book = new Book { BookName = "Test", AuthorName = "Author", Price = 10, GenreId = 1 };
+
+        await repo.AddBook(book);
+
+        Assert.Equal(1, context.Books.Count());
+        Assert.Equal("Test", context.Books.First().BookName);
+    }
+
+    [Fact]
+    public async Task UpdateBook_ShouldUpdateBook()
+    {
+        var context = GetDbContext();
+        var repo = new BookRepository(context);
+        var book = new Book { BookName = "Test", AuthorName = "Author", Price = 10, GenreId = 1 };
+        context.Books.Add(book);
+        context.SaveChanges();
+
+        book.BookName = "Updated";
+        await repo.UpdateBook(book);
+
+        Assert.Equal("Updated", context.Books.First().BookName);
+    }
+
+    [Fact]
+    public async Task DeleteBook_ShouldRemoveBook()
+    {
+        var context = GetDbContext();
+        var repo = new BookRepository(context);
+        var book = new Book { BookName = "Test", AuthorName = "Author", Price = 10, GenreId = 1 };
+        context.Books.Add(book);
+        context.SaveChanges();
+
+        await repo.DeleteBook(book);
+
+        Assert.Empty(context.Books);
+    }
+
+    [Fact]
+    public async Task GetBookById_ShouldReturnBook()
+    {
+        var context = GetDbContext();
+        var repo = new BookRepository(context);
+        var book = new Book { BookName = "Test", AuthorName = "Author", Price = 10, GenreId = 1 };
+        context.Books.Add(book);
+        context.SaveChanges();
+
+        var result = await repo.GetBookById(book.Id);
+
+        Assert.NotNull(result);
+        Assert.Equal("Test", result.BookName);
+    }
+
+    [Fact]
+    public async Task GetBooks_ShouldReturnAllBooks()
+    {
+        var context = GetDbContext();
+        var repo = new BookRepository(context);
+        context.Books.Add(new Book { BookName = "Test1", AuthorName = "Author1", Price = 10, GenreId = 1 });
+        context.Books.Add(new Book { BookName = "Test2", AuthorName = "Author2", Price = 20, GenreId = 1 });
+        context.SaveChanges();
+
+        var result = await repo.GetBooks();
+
+        Assert.Equal(2, result.Count());
+    }
+}
